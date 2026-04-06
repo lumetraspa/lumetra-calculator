@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumetra — Inventory Cost Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Syne:wght@700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #1A1A18; color: #F7F6F3; font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+  .container { max-width: 540px; width: 100%; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; margin-bottom: 8px; }
+  .logo span { color: #4A90D9; }
+  .subtitle { font-size: 13px; color: #888; margin-bottom: 40px; }
+  .field { margin-bottom: 24px; }
+  .field label { display: block; font-size: 13px; color: #aaa; margin-bottom: 6px; }
+  .field input {
+    width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 12px 14px; color: #F7F6F3; font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 300; outline: none;
+  }
+  .field input:focus { border-color: #4A90D9; }
+  .calc-btn {
+    width: 100%; padding: 14px; background: #F7F6F3; color: #1A1A18; border: none;
+    border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; margin-top: 8px;
+  }
+  .calc-btn:hover { opacity: 0.85; }
+  .results { margin-top: 32px; display: none; }
+  .result-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 24px; margin-bottom: 14px; text-align: center;
+  }
+  .result-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .result-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 38px; color: #E55; }
+  .result-sub { font-size: 13px; color: #aaa; margin-top: 6px; }
+  .breakdown { margin-top: 20px; }
+  .breakdown-row {
+    display: flex; justify-content: space-between; padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px;
+  }
+  .breakdown-row .label { color: #aaa; }
+  .breakdown-row .val { color: #F7F6F3; font-weight: 400; }
+  .caveat {
+    background: rgba(74,144,217,0.08); border: 1px solid rgba(74,144,217,0.15);
+    border-radius: 8px; padding: 16px; margin-top: 20px; font-size: 12px; color: #8bb8e8; line-height: 1.6;
+  }
+  .cta { margin-top: 24px; text-align: center; }
+  .cta a { color: #4A90D9; font-size: 13px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">Lumetra<span>.</span></div>
+  <div class="subtitle">how much is manual inventory actually costing you?</div>
+
+  <div class="field">
+    <label>average appointments per week</label>
+    <input type="number" id="appts" placeholder="e.g. 40">
+  </div>
+  <div class="field">
+    <label>% of appointments disrupted by stockouts</label>
+    <input type="number" id="stockout" placeholder="e.g. 3" step="0.5">
+  </div>
+  <div class="field">
+    <label>average revenue per appointment ($)</label>
+    <input type="number" id="rev" placeholder="e.g. 450">
+  </div>
+
+  <button class="calc-btn" onclick="calc()">calculate your losses</button>
+
+  <div class="results" id="results">
+    <div class="result-card">
+      <div class="result-label">you're losing an estimated</div>
+      <div class="result-value" id="r-total">$0</div>
+      <div class="result-sub">per year to inventory-related disruptions</div>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-row">
+        <span class="label">appointments lost per week</span>
+        <span class="val" id="r-weekly-appts">0</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="label">appointments lost per year</span>
+        <span class="val" id="r-annual-appts">0</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="label">revenue lost per month</span>
+        <span class="val" id="r-monthly">$0</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="label">revenue lost per year</span>
+        <span class="val" id="r-annual">$0</span>
+      </div>
+    </div>
+
+    <div class="caveat">
+      this doesn't include expired product waste or staff time spent manually counting inventory. for most practices, the real number is 30-50% higher.
+    </div>
+
+    <div class="cta"><a href="https://luminehq.com" target="_blank">see how Lumetra fixes this → luminehq.com</a></div>
+  </div>
+</div>
+
+<script>
+function calc() {
+  const appts = parseFloat(document.getElementById('appts').value) || 0;
+  const pct = parseFloat(document.getElementById('stockout').value) || 0;
+  const rev = parseFloat(document.getElementById('rev').value) || 0;
+
+  const weeklyLost = appts * (pct / 100);
+  const annualLost = weeklyLost * 52;
+  const monthlyRev = weeklyLost * rev * (52 / 12);
+  const annualRev = weeklyLost * rev * 52;
+
+  const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+
+  document.getElementById('r-total').textContent = fmt(annualRev);
+  document.getElementById('r-weekly-appts').textContent = weeklyLost.toFixed(1);
+  document.getElementById('r-annual-appts').textContent = Math.round(annualLost).toLocaleString();
+  document.getElementById('r-monthly').textContent = fmt(monthlyRev);
+  document.getElementById('r-annual').textContent = fmt(annualRev);
+  document.getElementById('results').style.display = 'block';
+}
+</script>
+</body>
+</html>
